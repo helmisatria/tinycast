@@ -78,6 +78,9 @@ enum CalcUnits {
             guard let output = reciprocalValue(input, from: from, to: to) else { return nil }
             return .value(input: input, from: from, to: to, output: output)
         }
+        if let output = arcValue(input, from: from, to: to) {
+            return .value(input: input, from: from, to: to, output: output)
+        }
         guard from.category == to.category else { return .mismatch(from: from, to: to) }
         let output = (input * from.factor + from.offset - to.offset) / to.factor
         guard output.isFinite else { return nil }
@@ -96,6 +99,18 @@ enum CalcUnits {
 
     private static func isFuel(_ unit: UnitDef) -> Bool {
         unit.category == .fuelEconomy || unit.category == .fuelConsumption
+    }
+
+    /// A nautical mile is an arcminute of latitude: `4° in nmi`.
+    static func arcValue(_ amount: Double, from: UnitDef, to: UnitDef) -> Double? {
+        let metersPerRadian = 1852 * 10800 / Double.pi
+        if from.category == .angle, to.symbol == "nmi" {
+            return amount * from.factor * metersPerRadian / to.factor
+        }
+        if from.symbol == "nmi", to.category == .angle {
+            return amount * from.factor / metersPerRadian / to.factor
+        }
+        return nil
     }
 
     static func reciprocalValue(_ amount: Double, from: UnitDef, to: UnitDef) -> Double? {
@@ -118,10 +133,10 @@ enum CalcUnits {
         return .value(input: 1, from: from, to: to, output: output)
     }
 
-    /// `expr unit` with no connector. c/f/k are excluded, so `5k` stays an app search.
+    /// `expr unit` with no connector. A spaced `k` is excluded, so `5 k` stays an app search.
     static func parseBareConversion(_ tokens: [CalcToken]) -> BareConversion? {
         guard tokens.count >= 2, case .ident(let fromName) = tokens[tokens.count - 1],
-            !["c", "f", "k"].contains(fromName),
+            fromName != "k",
             let from = byName[fromName],
             let mapping = autoTargets[from.symbol],
             let to = byName[mapping.to]
@@ -148,7 +163,6 @@ enum CalcUnits {
         "dm": ("cm", false), "in": ("cm", false), "ft": ("m", false), "yd": ("m", false), "mi": ("km", false),
         "mg": ("g", false), "g": ("oz", false), "kg": ("lb", false), "oz": ("g", false),
         "lb": ("kg", false),
-        // Temperature (bare form requires a spelled/°-prefixed alias — see parseBareConversion)
         "°C": ("f", false), "°F": ("c", false), "K": ("c", false),
         "ms": ("s", false), "s": ("ms", false), "min": ("s", false), "hr": ("min", false),
         "day": ("hr", false), "week": ("day", false),
