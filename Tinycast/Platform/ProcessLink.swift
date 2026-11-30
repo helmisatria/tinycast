@@ -30,7 +30,7 @@ final class ProcessLink<Outgoing: Encodable & Sendable, Incoming: Decodable & Se
         }
     }
 
-    isolated deinit {
+    deinit {
         receiver?.cancel()
         channel.close(flags: .stop)
     }

@@ -16,6 +16,8 @@ Apple Development identity and its export password. `FORK_SIGNING_IDENTITY` and
 `FORK_DEVELOPMENT_TEAM` identify that certificate and team. GitHub stores the secrets; the runner
 imports them into a temporary keychain and removes it after the build. Keep the certificate stable
 so updates continue to satisfy the installed app's signing requirement.
+Fork builds embed no provisioning profile, so iCloud Sync is off in them. With
+`TINYCAST_DEVELOPMENT_SIGNING=1`, `verify-signature.sh` skips the Developer ID and iCloud checks.
 
 The upstream workflow and Homebrew/website/Discord steps below describe upstream releases.
 The fork workflow publishes only to `helmisatria/tinycast` and sends no announcements.
